@@ -8,29 +8,56 @@ const bairro = document.getElementById("bairro")
 const rua = document.getElementById("rua")
 const numero = document.getElementById("numero")
 
+const campos = [nome, cep, estado, cidade, bairro, rua, numero]
 
-cep.addEventListener("blur", buscarcep)
+// =============================
+// 🔹 BUSCAR CEP (COM VALIDAÇÃO)
+// =============================
+cep.addEventListener("blur", buscarCep)
 
-function buscarcep(){
-    const valorcep = cep.value
+async function buscarCep() {
 
-    fetch(`https://viacep.com.br/ws/${valorcep}/json/`)
-    .then(resposta => resposta.json())
-    .then(dados => {
-        estado.value = dados.uf;
-        cidade.value = dados.localidade;
-        bairro.value = dados.bairro;
-        rua.value = dados.logradouro;
-    })
+    let valorCep = cep.value.replace(/\D/g, "") // remove tudo que não for número
+
+    if (valorCep.length !== 8) {
+        alert("CEP inválido")
+        return
+    }
+
+    try {
+        const resposta = await fetch(`https://viacep.com.br/ws/${valorCep}/json/`)
+        const dados = await resposta.json()
+
+        if (dados.erro) {
+            alert("CEP não encontrado")
+            return
+        }
+
+        estado.value = dados.uf || ""
+        cidade.value = dados.localidade || ""
+        bairro.value = dados.bairro || ""
+        rua.value = dados.logradouro || ""
+
+        salvarAutomatico()
+
+    } catch (erro) {
+        alert("Erro ao buscar CEP")
+        console.error(erro)
+    }
 }
 
-form.addEventListener("submit", salvarDados)
+// =============================
+// 🔹 SALVAR AUTOMÁTICO
+// =============================
+campos.forEach(campo => {
+    if (campo){
+        campo.addEventListener("input", salvarAutomatico)
+    }
+})
 
-function salvarDados(event){
-    event.preventDefault()
+function salvarAutomatico() {
 
     const usuario = {
-
         nome: nome.value,
         cep: cep.value,
         estado: estado.value,
@@ -41,24 +68,40 @@ function salvarDados(event){
     }
 
     localStorage.setItem("usuario", JSON.stringify(usuario))
-
-    alert("Dados salvos com sucesso!")
 }
 
+// =============================
+// 🔹 SUBMIT (OPCIONAL)
+// =============================
+form.addEventListener("submit", function (event) {
+    event.preventDefault()
+    salvarAutomatico()
+    alert("Dados salvos com sucesso!")
+})
+
+// =============================
+// 🔹 CARREGAR DADOS
+// =============================
 window.addEventListener("load", carregarDados)
 
-function carregarDados(){
+function carregarDados() {
+
     const dados = localStorage.getItem("usuario")
 
-    if(dados){
+    if (!dados) return
+
+    try {
         const usuario = JSON.parse(dados)
 
-        nome.value = usuario.nome    
-        cep.value = usuario.cep
-        estado.value = usuario.estado
-        cidade.value = usuario.cidade
-        bairro.value = usuario.bairro
-        rua.value = usuario.rua
-        numero.value = usuario.numero
+        nome.value = usuario.nome || ""
+        cep.value = usuario.cep || ""
+        estado.value = usuario.estado || ""
+        cidade.value = usuario.cidade || ""
+        bairro.value = usuario.bairro || ""
+        rua.value = usuario.rua || ""
+        numero.value = usuario.numero || ""
+
+    } catch {
+        console.error("Erro ao carregar dados")
     }
 }
